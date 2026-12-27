@@ -1,0 +1,7 @@
+[core]
+    remote = dagshub
+['remote "dagshub"']
+    url = https://dagshub.com/sheshpalsingh2024/ANN_Deep_Learning_Ops_project.dvc
+    auth = basic
+    user = sheshpalsingh2024
+    ask_password = true

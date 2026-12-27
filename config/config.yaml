@@ -7,5 +7,10 @@ data_ingestion:
 
 data_validation:
     root_dir : artifacts/data_validation
-    data_file_dir: artifacts/data_ingestion/raw.csv
+    data_file_dir: artifacts/data_ingestion/data/store.csv
     status_file: artifacts/data_validation/status.txt
+
+model_pipeline:
+    root_dir: artifacts/churn_model
+    tracking_uri: https://dagshub.com/sheshpalsingh2024/ANN_Deep_Learning_Ops_project.mlflow
+    experiment: ANN churn classification

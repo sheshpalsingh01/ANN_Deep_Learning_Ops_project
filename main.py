@@ -1,16 +1,11 @@
-from src.DeepLearningClassification.logging.logger import logger
-from src.DeepLearningClassification.pipeline.dataingestion_pipeline import DataIngestionPipeline
+import argparse
+import json
+
+from src.DeepLearningClassification.pipeline.training_pipeline import run_training
 
 
-STAGE_NAME = "Data Ingestion Stage"
-
-if __name__=="__main__":
-    try:
-        logger.info(f">>>>> stage {STAGE_NAME} started <<<<<")
-        obj = DataIngestionPipeline()
-        obj.initiate_data_ingestion()
-        logger.info(f">>>>> stage {STAGE_NAME} completed <<<<<\n\nx==========x")
-    except Exception as e:
-            
-        logger.exception(e)
-        raise e
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Ingest data, train the ANN, evaluate it and publish it locally.")
+    parser.add_argument("--track", action="store_true", help="Log training and test metrics to MLflow.")
+    args = parser.parse_args()
+    print(json.dumps(run_training(track=args.track), indent=2))

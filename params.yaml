@@ -1,0 +1,14 @@
+split:
+  seed: 42
+  validation_fraction: 0.15
+  test_fraction: 0.20
+
+training:
+  hidden_units: [64, 32, 16, 8, 4, 2]
+  learning_rate: 0.001
+  batch_size: 64
+  epochs: 100
+  patience: 10
+
+prediction:
+  threshold: 0.5

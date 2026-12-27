@@ -1,2 +1,10 @@
 numpy
 PyYAML
+dvc>=3,<4
+mlflow-skinny>=2,<4
+python-dotenv
+pandas
+scikit-learn>=1.2
+tensorflow>=2.16
+Flask>=3
+ensure

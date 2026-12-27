@@ -223,6 +223,7 @@ __marimo__/
 .streamlit/secrets.toml
 
 *.code-workspace
-dataset/
+/dataset/?*
+!/dataset/Churn_Modelling.csv.dvc
 models/
 artifacts/

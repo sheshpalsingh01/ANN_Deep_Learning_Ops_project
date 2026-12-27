@@ -1,6 +1,5 @@
 import logging
 import os
-import sys
 from datetime import datetime
 
 # Create a timestamp for the log filename
@@ -19,7 +18,7 @@ logging.basicConfig(
     level=logging.INFO,
     handlers=[
         logging.FileHandler(LOG_FILE_PATH),
-        logging.StreamHandler(sys.stdout)
+        logging.StreamHandler()
     ]
 )
 

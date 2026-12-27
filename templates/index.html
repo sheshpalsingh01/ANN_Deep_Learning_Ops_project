@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122d2c">
+  <title>Customer churn prediction · Retention Studio</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='studio.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap head-inner">
+    <a href="{{ url_for('index') }}" class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Retention Studio</a>
+    <nav aria-label="Workspace"><a href="#profile">Predict</a><a href="#validation">Model validation</a></nav>
+    <span class="availability"><i class="{{ 'ready' if report else '' }}"></i>{{ 'Model online' if report else 'Model unavailable' }}</span>
+  </div>
+</header>
+<main class="wrap">
+  <div class="page-head">
+    <h1>Customer churn prediction</h1>
+    <p>Estimate a customer's likelihood of leaving from their profile and banking activity.</p>
+  </div>
+  <div class="workspace">
+    <form id="profile" class="panel form-panel" method="post" action="{{ url_for('index') }}#estimate">
+      <div class="panel-title"><h2>Customer inputs</h2><a class="example-link" href="{{ url_for('index') }}">Load example</a></div>
+      {% if error %}<p role="alert" class="error">{{ error }}</p>{% endif %}
+      {% for title, fields in groups %}
+      <fieldset class="group">
+        <legend>{{ title }}</legend>
+        <div class="input-grid">
+        {% for field in fields %}
+          {% set value = values.get(field.name, '') %}
+          {% if field.kind == 'flag' %}
+            <fieldset class="control flag"><legend>{{ field.label }}</legend>
+              <div class="switch">
+              {% for option, label in [(1, 'Yes'), (0, 'No')] %}
+                <label><input required type="radio" name="{{ field.name }}" value="{{ option }}" {% if value|string == option|string %}checked{% endif %}><span>{{ label }}</span></label>
+              {% endfor %}
+              </div>
+            </fieldset>
+          {% else %}
+            <label class="control"><span>{{ field.label }}</span>
+            {% if field.kind == 'category' %}
+              <select name="{{ field.name }}" required>
+                {% for option in field.choices %}<option {% if option == value %}selected{% endif %}>{{ option }}</option>{% endfor %}
+              </select>
+            {% else %}
+              <input type="number" name="{{ field.name }}" value="{{ value }}" required min="{{ field.minimum }}"
+                     step="{{ '1' if field.kind == 'integer' else 'any' }}">
+            {% endif %}
+            </label>
+          {% endif %}
+        {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
+      <div class="form-action"><button type="submit">Run prediction <span aria-hidden="true">→</span></button></div>
+    </form>
+    <aside class="results" aria-label="Prediction and validation">
+      <section class="estimate" id="estimate" aria-live="polite">
+        <h2>{{ 'Example estimate' if example else 'Prediction result' }}</h2>
+        {% if result %}
+          {% set percent = 100 * result.churn_probability %}
+          {% set boundary = 100 * result.threshold %}
+          <p class="score">{{ '%.1f'|format(percent) }}<small>%</small></p>
+          <p class="score-label">Estimated churn probability</p>
+          <div class="meter" aria-hidden="true"><span style="width: {{ percent }}%"></span><i style="left: {{ boundary }}%"></i></div>
+          <div class="scale"><span>0%</span><span>{{ '%g'|format(boundary) }}% cutoff</span><span>100%</span></div>
+          <div class="decision"><span class="signal {{ 'above' if result.predicted_class else '' }}"></span>
+            <strong>{{ 'Likely to leave' if result.predicted_class else 'Likely to stay' }}</strong>
+          </div>
+          <p id="stale" hidden>Inputs changed. Run prediction to update.</p>
+        {% else %}
+          <p class="no-score">A score will appear here after a successful prediction.</p>
+        {% endif %}
+      </section>
+      <section class="panel validation" id="validation">
+        <h2>Model validation</h2>
+        {% if report %}
+          <p>Evaluated on {{ '{:,}'.format(report.split_rows.test) }} held-out customers.</p>
+          <dl class="stats">
+            {% for key, label in [('roc_auc', 'ROC AUC'), ('accuracy', 'Accuracy'), ('precision', 'Precision'), ('recall', 'Recall')] %}
+            <div><dt>{{ label }}</dt><dd>{{ '%.3f'|format(report.test_metrics[key]) if key == 'roc_auc' else '%.1f%%'|format(100 * report.test_metrics[key]) }}</dd></div>
+            {% endfor %}
+          </dl>
+          <details><summary>Confusion matrix</summary>
+            <table><caption>Customers by actual and predicted outcome</caption>
+              <thead><tr><th>Actual</th><th>Predicted stay</th><th>Predicted exit</th></tr></thead>
+              <tbody>{% for label in ['Stayed', 'Exited'] %}<tr><th>{{ label }}</th>{% for count in report.test_metrics.confusion_matrix[loop.index0] %}<td>{{ count }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+            </table>
+          </details>
+        {% else %}<p>Train the model to see its evaluation.</p>{% endif %}
+      </section>
+    </aside>
+  </div>
+</main>
+<script>
+  const form = document.querySelector('form');
+  const stale = document.getElementById('stale');
+  form.addEventListener('input', () => { if (stale) stale.hidden = false; });
+</script>
+</body>
+</html>

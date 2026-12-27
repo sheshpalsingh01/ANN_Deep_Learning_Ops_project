@@ -1,6 +1,6 @@
-import os
-import shutil
 import sys
+from pathlib import Path
+from tempfile import NamedTemporaryFile
 import pandas as pd
 from src.DeepLearningClassification.logging.logger import logger
 from src.DeepLearningClassification.exception.exceptions import CustomeException
@@ -25,7 +25,13 @@ class DataIngestion:
             store_file_path = self.config.root_dir / self.config.store_data
             create_directories([store_file_path.parent])
             logger.info(f"Storing data at: {store_file_path}")
-            df.to_csv(store_file_path, index=False)
+            with NamedTemporaryFile(dir=store_file_path.parent, delete=False) as output:
+                pending = Path(output.name)
+            try:
+                df.to_csv(pending, index=False)
+                pending.replace(store_file_path)
+            finally:
+                pending.unlink(missing_ok=True)
 
             logger.info(f"Data ingestion completed successfully.")
 
