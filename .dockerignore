@@ -1,0 +1,16 @@
+.git
+.github
+.dvc
+.venv
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.log
+artifacts/
+dataset/
+research/
+models/
+test/
+scripts/
+*.ipynb

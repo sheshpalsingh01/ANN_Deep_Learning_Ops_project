@@ -15,6 +15,30 @@ Open [Retention Studio](http://127.0.0.1:5000). The initial score uses the examp
 profile shown in the form. Change the inputs and select **Run prediction**.
 The model validation panel shows held-out metrics and a confusion matrix.
 
+## Run with Docker
+
+The serving image uses the exported LiteRT model and installs only the Flask,
+NumPy and LiteRT runtime dependencies; it does not include TensorFlow, training
+data or tracking tools. Keep `deploy/churn.zip` in version control and regenerate
+it with `python scripts/export_serving_model.py` after selecting a new model.
+
+```bash
+docker compose up --build
+```
+
+Open [Retention Studio](http://127.0.0.1:5000). To build and run without Compose:
+
+```bash
+docker build -t ann-churn-app .
+docker run --rm -p 5000:5000 ann-churn-app
+```
+
+The GitHub Actions workflow runs the test suite, builds and smoke-tests the
+container, and publishes passing builds from `main` and `v*` tags to GHCR at
+`ghcr.io/sheshpalsingh01/ann_deep_learning_ops_project`. It uses the repository's
+`GITHUB_TOKEN`; enable Actions to create packages if publishing is disabled in
+the repository settings.
+
 ## Training and validation
 
 `python main.py` runs ingestion, validates the source against `schema.yaml`,
