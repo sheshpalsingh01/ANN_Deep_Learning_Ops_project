@@ -2,15 +2,12 @@
 
 import argparse
 import json
-import math
+import os
 import sys
 from functools import lru_cache
 from pathlib import Path
 
-import pandas as pd
-
-from ..entity.customer import FEATURES, parse_customer
-from ..utils.utils import load_object, read_yaml_file
+from ..entity.customer import FEATURES, parse_customer, prediction_result
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -23,23 +20,20 @@ class ModelUnavailable(RuntimeError):
 class PredictionPipeline:
     def __init__(self, directory):
         from tensorflow import keras
+        from ..utils.utils import load_object
 
         self.report = json.loads((directory / "evaluation.json").read_text())
         self.preprocessor = load_object(directory / "preprocessor.pkl")
         self.model = keras.models.load_model(directory / "model.keras", compile=False)
 
     def predict(self, values):
+        import pandas as pd
+
         customer = parse_customer(values)
         frame = pd.DataFrame([customer], columns=FEATURES)
         inputs = self.preprocessor.transform(frame).astype("float32")
         score = float(self.model(inputs, training=False).numpy().item())
-        if not math.isfinite(score) or not 0 <= score <= 1:
-            raise RuntimeError("The model returned an invalid probability.")
-        threshold = self.report["threshold"]
-        return {
-            "churn_probability": score, "predicted_class": int(score >= threshold),
-            "threshold": threshold, "model_version": self.report["version"],
-        }
+        return prediction_result(score, self.report)
 
 
 @lru_cache(maxsize=1)
@@ -50,7 +44,22 @@ def _load_version(directory):
         raise ModelUnavailable("The model bundle could not be loaded. Run python main.py to rebuild it.") from exc
 
 
+@lru_cache(maxsize=1)
+def _load_export(path):
+    from .lite_pipeline import LitePredictionPipeline
+
+    try:
+        return LitePredictionPipeline(path)
+    except Exception as exc:
+        raise ModelUnavailable("The exported serving model could not be loaded.") from exc
+
+
 def load_current_pipeline():
+    if bundle := os.environ.get("CHURN_MODEL_BUNDLE"):
+        return _load_export(bundle)
+
+    from ..utils.utils import read_yaml_file
+
     config = read_yaml_file(PROJECT_ROOT / "config/config.yaml")
     root = PROJECT_ROOT / config["model_pipeline"]["root_dir"]
     try:

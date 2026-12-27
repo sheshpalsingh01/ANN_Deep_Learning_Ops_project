@@ -63,3 +63,13 @@ def parse_customer(values):
                 raise ValueError(f"{field.label} must be 0 or 1.")
         customer[field.name] = value
     return customer
+
+
+def prediction_result(score, report):
+    if not isfinite(score) or not 0 <= score <= 1:
+        raise RuntimeError("The model returned an invalid probability.")
+    threshold = report["threshold"]
+    return {
+        "churn_probability": score, "predicted_class": int(score >= threshold),
+        "threshold": threshold, "model_version": report["version"],
+    }
